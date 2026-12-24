@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado del paciente autenticado con síndrome de Sjögren.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID de Firebase Authentication del paciente."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre visible del paciente."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Correo electrónico privado (PII aislada al propietario)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación del perfil en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última actualización en servidor."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Metas diarias de autocuidado, preferencias de alertas y consejos guardados.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario."
+        },
+        "dailyWaterGoal": {
+          "type": "integer",
+          "description": "Meta diaria de vasos de agua (1 a 24)."
+        },
+        "dailyEyeDropsGoal": {
+          "type": "integer",
+          "description": "Meta diaria de aplicaciones de lágrimas artificiales (1 a 24)."
+        },
+        "dailySalivaGoal": {
+          "type": "integer",
+          "description": "Meta diaria de usos de sustituto salival (1 a 24)."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Si las notificaciones del navegador están activadas."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Si el aviso sonoro suave está activado."
+        },
+        "savedTipIds": {
+          "type": "array",
+          "description": "Identificadores de consejos guardados (máximo 30)."
+        },
+        "seededDemo": {
+          "type": "boolean",
+          "description": "Indica si el paciente cargó datos de ejemplo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de última actualización en servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "dailyWaterGoal",
+        "dailyEyeDropsGoal",
+        "dailySalivaGoal",
+        "notificationsEnabled",
+        "soundEnabled",
+        "savedTipIds",
+        "seededDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SymptomLog": {
+      "title": "SymptomLog",
+      "description": "Registro diario de síntomas con escalas 0-10 para sequedad ocular, sequedad bucal, fatiga y dolor articular.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del paciente propietario."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Fecha local del registro en formato YYYY-MM-DD."
+        },
+        "ocularDryness": {
+          "type": "number",
+          "description": "Escala de sequedad ocular de 0 a 10."
+        },
+        "oralDryness": {
+          "type": "number",
+          "description": "Escala de sequedad bucal de 0 a 10."
+        },
+        "fatigue": {
+          "type": "number",
+          "description": "Escala de fatiga de 0 a 10."
+        },
+        "jointPain": {
+          "type": "number",
+          "description": "Escala de dolor articular de 0 a 10."
+        },
+        "triggers": {
+          "type": "array",
+          "description": "Lista acotada de desencadenantes percibidos (máximo 8)."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Notas libres del paciente sobre el día."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última edición en servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "date",
+        "ocularDryness",
+        "oralDryness",
+        "fatigue",
+        "jointPain",
+        "triggers",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyCareLog": {
+      "title": "DailyCareLog",
+      "description": "Conteo diario de hidratación, lágrimas artificiales y sustitutos salivales.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del paciente propietario."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Fecha en formato YYYY-MM-DD."
+        },
+        "waterGlasses": {
+          "type": "integer",
+          "description": "Vasos de agua registrados hoy (0 a 40)."
+        },
+        "eyeDropsCount": {
+          "type": "integer",
+          "description": "Aplicaciones de lágrimas artificiales hoy (0 a 40)."
+        },
+        "salivaCount": {
+          "type": "integer",
+          "description": "Usos de sustituto salival hoy (0 a 40)."
+        },
+        "lastWaterAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Última hora registrada de hidratación."
+        },
+        "lastEyeDropsAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Última hora registrada de gotas oculares."
+        },
+        "lastSalivaAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Última hora registrada de sustituto salival."
+        },
+        "completedReminderIds": {
+          "type": "array",
+          "description": "IDs de recordatorios marcados hoy (máximo 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última edición en servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "date",
+        "waterGlasses",
+        "eyeDropsCount",
+        "salivaCount",
+        "lastWaterAt",
+        "lastEyeDropsAt",
+        "lastSalivaAt",
+        "completedReminderIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CareReminder": {
+      "title": "CareReminder",
+      "description": "Recordatorio personalizado de hidratación, lágrimas artificiales, sustituto salival o pausa visual.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del paciente propietario."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único del recordatorio."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Título breve del recordatorio."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hydration", "eye_drops", "saliva_substitute", "visual_rest"],
+          "description": "Tipo de cuidado diario."
+        },
+        "intervalMinutes": {
+          "type": "integer",
+          "description": "Frecuencia en minutos entre avisos (15 a 720)."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$",
+          "description": "Hora de inicio de ventana activa (HH:mm)."
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$",
+          "description": "Hora de fin de ventana activa (HH:mm)."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Nota o recomendación personal (por ejemplo, tipo de lágrima)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Estado activo o pausado del recordatorio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última edición en servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "id",
+        "title",
+        "category",
+        "intervalMinutes",
+        "startTime",
+        "endTime",
+        "notes",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado del paciente (contiene PII, acceso exclusivo al propietario)."
+    },
+    "/users/{userId}/preferences/settings": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Preferencias, metas diarias y consejos guardados por el paciente."
+    },
+    "/users/{userId}/symptomLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/SymptomLog" },
+      "description": "Registros diarios de sequedad ocular, bucal, fatiga y dolor articular (0-10)."
+    },
+    "/users/{userId}/careLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyCareLog" },
+      "description": "Contadores diarios de vasos de agua, gotas oculares y sustituto salival."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/CareReminder" },
+      "description": "Recordatorios personalizados configurados por el paciente."
+    }
+  }
+}

@@ -1,0 +1,415 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Red de seguridad por defecto: denegar todo
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitivas globales de validación y autenticación
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateId(dateStr) {
+      return dateStr is string
+        && dateStr.size() == 10
+        && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeStr(timeStr) {
+      return timeStr is string
+        && timeStr.size() == 5
+        && timeStr.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    function isValidScore(val) {
+      return (val is int || val is float) && val >= 0 && val <= 10;
+    }
+
+    function isValidCount(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validación de UserProfile (PII estrictamente aislada al propietario)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validación de UserPreferences
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'dailyWaterGoal',
+          'dailyEyeDropsGoal',
+          'dailySalivaGoal',
+          'notificationsEnabled',
+          'soundEnabled',
+          'savedTipIds',
+          'seededDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'dailyWaterGoal',
+          'dailyEyeDropsGoal',
+          'dailySalivaGoal',
+          'notificationsEnabled',
+          'soundEnabled',
+          'savedTipIds',
+          'seededDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.dailyWaterGoal is int && data.dailyWaterGoal >= 1 && data.dailyWaterGoal <= 24
+        && data.dailyEyeDropsGoal is int && data.dailyEyeDropsGoal >= 1 && data.dailyEyeDropsGoal <= 24
+        && data.dailySalivaGoal is int && data.dailySalivaGoal >= 1 && data.dailySalivaGoal <= 24
+        && data.notificationsEnabled is bool
+        && data.soundEnabled is bool
+        && data.savedTipIds is list && data.savedTipIds.size() <= 30
+        && (data.savedTipIds.size() == 0 || (data.savedTipIds[0] is string && data.savedTipIds[0].size() <= 64))
+        && data.seededDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validación de SymptomLog
+    function isValidSymptomLog(data, userId, dateId) {
+      return data.keys().hasAll([
+          'uid',
+          'date',
+          'ocularDryness',
+          'oralDryness',
+          'fatigue',
+          'jointPain',
+          'triggers',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'date',
+          'ocularDryness',
+          'oralDryness',
+          'fatigue',
+          'jointPain',
+          'triggers',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidDateId(data.date) && data.date == dateId
+        && isValidScore(data.ocularDryness)
+        && isValidScore(data.oralDryness)
+        && isValidScore(data.fatigue)
+        && isValidScore(data.jointPain)
+        && data.triggers is list
+        && data.triggers.size() <= 8
+        && data.triggers.hasOnly([
+          'dry_environment',
+          'screens',
+          'poor_sleep',
+          'stress',
+          'ac_travel',
+          'low_hydration',
+          'weather_change',
+          'physical_effort'
+        ])
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validación de DailyCareLog
+    function isValidDailyCareLog(data, userId, dateId) {
+      return data.keys().hasAll([
+          'uid',
+          'date',
+          'waterGlasses',
+          'eyeDropsCount',
+          'salivaCount',
+          'lastWaterAt',
+          'lastEyeDropsAt',
+          'lastSalivaAt',
+          'completedReminderIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'date',
+          'waterGlasses',
+          'eyeDropsCount',
+          'salivaCount',
+          'lastWaterAt',
+          'lastEyeDropsAt',
+          'lastSalivaAt',
+          'completedReminderIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidDateId(data.date) && data.date == dateId
+        && isValidCount(data.waterGlasses, 40)
+        && isValidCount(data.eyeDropsCount, 40)
+        && isValidCount(data.salivaCount, 40)
+        && data.lastWaterAt is string && data.lastWaterAt.size() <= 40
+        && data.lastEyeDropsAt is string && data.lastEyeDropsAt.size() <= 40
+        && data.lastSalivaAt is string && data.lastSalivaAt.size() <= 40
+        && data.completedReminderIds is list && data.completedReminderIds.size() <= 30
+        && (data.completedReminderIds.size() == 0 || (data.completedReminderIds[0] is string && data.completedReminderIds[0].size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validación de CareReminder
+    function isValidCareReminder(data, userId, reminderId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'title',
+          'category',
+          'intervalMinutes',
+          'startTime',
+          'endTime',
+          'notes',
+          'enabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'id',
+          'title',
+          'category',
+          'intervalMinutes',
+          'startTime',
+          'endTime',
+          'notes',
+          'enabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.id is string && data.id == reminderId && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.category is string
+        && data.category in ['hydration', 'eye_drops', 'saliva_substitute', 'visual_rest']
+        && data.intervalMinutes is int && data.intervalMinutes >= 15 && data.intervalMinutes <= 720
+        && isValidTimeStr(data.startTime)
+        && isValidTimeStr(data.endTime)
+        && data.notes is string && data.notes.size() <= 240
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Perfil del paciente (PII estrictamente privada)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Preferencias y metas diarias
+      match /preferences/{prefId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && prefId == 'settings';
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'settings'
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'settings'
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dailyWaterGoal',
+              'dailyEyeDropsGoal',
+              'dailySalivaGoal',
+              'notificationsEnabled',
+              'soundEnabled',
+              'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['savedTipIds', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['seededDemo', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && prefId == 'settings';
+      }
+
+      // Registros diarios de síntomas (sequedad ocular/bucal, fatiga, dolor articular)
+      match /symptomLogs/{dateId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateId(dateId);
+        allow list: if isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateId(dateId)
+          && isValidSymptomLog(incoming(), userId, dateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateId(dateId)
+          && isValidSymptomLog(incoming(), userId, dateId)
+          && incoming().uid == existing().uid
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'ocularDryness',
+            'oralDryness',
+            'fatigue',
+            'jointPain',
+            'triggers',
+            'notes',
+            'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateId(dateId);
+      }
+
+      // Registros diarios de autocuidado (hidratación, gotas, sustituto salival)
+      match /careLogs/{dateId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateId(dateId);
+        allow list: if isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateId(dateId)
+          && isValidDailyCareLog(incoming(), userId, dateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateId(dateId)
+          && isValidDailyCareLog(incoming(), userId, dateId)
+          && incoming().uid == existing().uid
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['waterGlasses', 'lastWaterAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['eyeDropsCount', 'lastEyeDropsAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['salivaCount', 'lastSalivaAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'waterGlasses',
+              'eyeDropsCount',
+              'salivaCount',
+              'lastWaterAt',
+              'lastEyeDropsAt',
+              'lastSalivaAt',
+              'completedReminderIds',
+              'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['completedReminderIds', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateId(dateId);
+      }
+
+      // Recordatorios personalizados
+      match /reminders/{reminderId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reminderId);
+        allow list: if isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(reminderId)
+          && isValidCareReminder(incoming(), userId, reminderId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(reminderId)
+          && isValidCareReminder(incoming(), userId, reminderId)
+          && incoming().uid == existing().uid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'category',
+              'intervalMinutes',
+              'startTime',
+              'endTime',
+              'notes',
+              'enabled',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reminderId);
+      }
+    }
+  }
+}

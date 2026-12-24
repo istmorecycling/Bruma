@@ -1,0 +1,6 @@
+{
+  "name": "Bruma — Acompañante diario para el síndrome de Sjögren",
+  "description": "Aplicación de seguimiento diario de síntomas (sequedad ocular, sequedad bucal, fatiga y dolor articular), gráficos de evolución temporal, recordatorios de hidratación, lágrimas artificiales y sustitutos salivales, y consejos prácticos para pacientes con síndrome de Sjögren.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
