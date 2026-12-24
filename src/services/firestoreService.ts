@@ -35,6 +35,7 @@ import {
   isValidTimeStr,
   makeSafeReminderId,
   sanitizeText,
+  sanitizeTipIds,
   sanitizeTriggers,
 } from '../utils/validation';
 
@@ -44,7 +45,10 @@ export async function ensureUserProfileAndPrefs(user: User): Promise<UserPrefere
   const prefsPath = `users/${uid}/preferences/settings`;
 
   const displayName = sanitizeText(user.displayName || 'Paciente', 100) || 'Paciente';
-  const email = sanitizeText(user.email || 'paciente@bruma.local', 160);
+  const email = sanitizeText(user.email || '', 160);
+  if (!email) {
+    throw new Error('Tu cuenta debe contar con un correo electrónico verificado.');
+  }
 
   try {
     const profileRef = doc(db, 'users', uid);
@@ -232,6 +236,9 @@ export async function updateCareCounter(
   currentLog: DailyCareLog,
   reminderIdToMark?: string,
 ): Promise<DailyCareLog> {
+  if (!isValidDateStr(date)) {
+    throw new Error('Fecha inválida. Usa el formato AAAA-MM-DD.');
+  }
   const safeVal = clampCount(nextValue, 40);
   const clock = formatCurrentClock();
   const path = `users/${uid}/careLogs/${date}`;
@@ -296,6 +303,9 @@ export async function markVisualRestDone(
   currentLog: DailyCareLog,
   reminderId: string,
 ): Promise<DailyCareLog> {
+  if (!isValidDateStr(date)) {
+    throw new Error('Fecha inválida. Usa el formato AAAA-MM-DD.');
+  }
   const path = `users/${uid}/careLogs/${date}`;
   const completed = Array.from(new Set([...currentLog.completedReminderIds, reminderId])).slice(0, 30);
   const nextLog: DailyCareLog = {
@@ -347,6 +357,9 @@ export async function saveReminder(
   const category = ALLOWED_CATEGORIES.includes(input.category) ? input.category : 'hydration';
   const startTime = isValidTimeStr(input.startTime) ? input.startTime : '08:00';
   const endTime = isValidTimeStr(input.endTime) ? input.endTime : '22:00';
+  if (startTime >= endTime) {
+    throw new Error('La hora de fin debe ser posterior a la hora de inicio.');
+  }
   const clean: CareReminder = {
     uid,
     id,
@@ -436,10 +449,7 @@ export async function updateGoalPreferences(
 
 export async function updateSavedTips(uid: string, savedTipIds: string[]): Promise<void> {
   const path = `users/${uid}/preferences/settings`;
-  const cleanIds = Array.from(new Set(savedTipIds.filter((id) => id.length > 0 && id.length <= 64))).slice(
-    0,
-    30,
-  );
+  const cleanIds = sanitizeTipIds(savedTipIds);
   try {
     await updateDoc(doc(db, 'users', uid, 'preferences', 'settings'), {
       savedTipIds: cleanIds,

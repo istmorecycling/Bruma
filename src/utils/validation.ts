@@ -18,9 +18,24 @@ export const ALLOWED_CATEGORIES: readonly ReminderCategory[] = [
   'visual_rest',
 ];
 
+export const ALLOWED_TIP_IDS: readonly string[] = [
+  'tip-ocular-preservative-free',
+  'tip-ocular-20-20-20',
+  'tip-ocular-warm-compress',
+  'tip-ocular-wraparound',
+  'tip-oral-small-sips',
+  'tip-oral-xylitol',
+  'tip-oral-gel-night',
+  'tip-oral-hygiene',
+  'tip-fatigue-pacing',
+  'tip-fatigue-morning-stiffness',
+  'tip-env-humidifier',
+  'tip-env-consultation-prep',
+];
+
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
-const DATE_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-const TIME_PATTERN = /^[0-2][0-9]:[0-5][0-9]$/;
+const DATE_PATTERN = /^(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
+const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 export function clampScore(val: number): number {
   if (!Number.isFinite(val)) return 0;
@@ -49,6 +64,11 @@ export function sanitizeText(value: string, maxLength: number): string {
 export function sanitizeTriggers(triggers: TriggerKey[]): TriggerKey[] {
   const unique = Array.from(new Set(triggers)).filter((t) => ALLOWED_TRIGGERS.includes(t));
   return unique.slice(0, 8);
+}
+
+export function sanitizeTipIds(ids: string[]): string[] {
+  const unique = Array.from(new Set(ids)).filter((id) => ALLOWED_TIP_IDS.includes(id));
+  return unique.slice(0, 30);
 }
 
 export function isValidDateStr(value: string): boolean {

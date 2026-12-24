@@ -23,7 +23,8 @@
           "format": "email",
           "minLength": 3,
           "maxLength": 160,
-          "description": "Correo electrónico privado (PII aislada al propietario)."
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Correo electrónico privado (PII aislada al propietario y coincidente con el token verificado)."
         },
         "createdAt": {
           "type": "string",
@@ -118,7 +119,7 @@
           "type": "string",
           "minLength": 10,
           "maxLength": 10,
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "pattern": "^(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
           "description": "Fecha local del registro en formato YYYY-MM-DD."
         },
         "ocularDryness": {
@@ -187,7 +188,7 @@
           "type": "string",
           "minLength": 10,
           "maxLength": 10,
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "pattern": "^(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
           "description": "Fecha en formato YYYY-MM-DD."
         },
         "waterGlasses": {
@@ -205,20 +206,23 @@
         "lastWaterAt": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 40,
-          "description": "Última hora registrada de hidratación."
+          "maxLength": 5,
+          "pattern": "^(|([01][0-9]|2[0-3]):[0-5][0-9])$",
+          "description": "Última hora registrada de hidratación (vacío o HH:mm)."
         },
         "lastEyeDropsAt": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 40,
-          "description": "Última hora registrada de gotas oculares."
+          "maxLength": 5,
+          "pattern": "^(|([01][0-9]|2[0-3]):[0-5][0-9])$",
+          "description": "Última hora registrada de gotas oculares (vacío o HH:mm)."
         },
         "lastSalivaAt": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 40,
-          "description": "Última hora registrada de sustituto salival."
+          "maxLength": 5,
+          "pattern": "^(|([01][0-9]|2[0-3]):[0-5][0-9])$",
+          "description": "Última hora registrada de sustituto salival (vacío o HH:mm)."
         },
         "completedReminderIds": {
           "type": "array",
@@ -287,15 +291,15 @@
           "type": "string",
           "minLength": 5,
           "maxLength": 5,
-          "pattern": "^[0-2][0-9]:[0-5][0-9]$",
-          "description": "Hora de inicio de ventana activa (HH:mm)."
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Hora de inicio de ventana activa (HH:mm, anterior a endTime)."
         },
         "endTime": {
           "type": "string",
           "minLength": 5,
           "maxLength": 5,
-          "pattern": "^[0-2][0-9]:[0-5][0-9]$",
-          "description": "Hora de fin de ventana activa (HH:mm)."
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Hora de fin de ventana activa (HH:mm, posterior a startTime)."
         },
         "notes": {
           "type": "string",

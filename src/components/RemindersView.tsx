@@ -155,6 +155,10 @@ export function RemindersView({
       setFormMsg('Escribe un título de al menos 2 caracteres.');
       return;
     }
+    if (startTime >= endTime) {
+      setFormMsg('La hora "Hasta" debe ser posterior a la hora "Desde".');
+      return;
+    }
     setSaving(true);
     setFormMsg('');
     try {
@@ -172,6 +176,10 @@ export function RemindersView({
       setNotes('');
       setEditingId(null);
       setFormMsg(editingId ? 'Recordatorio actualizado.' : 'Recordatorio creado.');
+    } catch (err) {
+      setFormMsg(
+        err instanceof Error ? err.message : 'No se pudo guardar el recordatorio. Inténtalo de nuevo.',
+      );
     } finally {
       setSaving(false);
     }
